@@ -30,8 +30,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
             let mut hotkeys = HotKeys::new();
-            hotkeys.set(note_hotkey_id.clone());
-            app.manage(hotkeys.clone());
+            hotkeys.set(note_hotkey_id);
+            app.manage(hotkeys);
+
+            let app_handle = app.handle().clone();
 
             tauri::async_runtime::spawn_blocking(move || {
                 let receiver = GlobalHotKeyEvent::receiver();
@@ -40,10 +42,24 @@ pub fn run() {
                     if event.id == note_hotkey_id
                         && event.state == HotKeyState::Released
                     {
-                        println!("HotKey event released");
+                        if let Some(window) = app_handle.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        } else {
+                            tauri::WebviewWindowBuilder::new(
+                                &app_handle,
+                                "main",
+                                tauri::WebviewUrl::App("index.html".into()),
+                            )
+                                .title("Note")
+                                .inner_size(800.0, 600.0)
+                                .build()
+                                .unwrap();
+                        }
                     }
                 }
             });
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![greet])
