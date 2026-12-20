@@ -1,8 +1,6 @@
-mod models;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use tauri::Manager;
-use crate::models::hotkeys::HotKeys;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -29,10 +27,6 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
-            let mut hotkeys = HotKeys::new();
-            hotkeys.set(note_hotkey_id);
-            app.manage(hotkeys);
-
             let app_handle = app.handle().clone();
 
             tauri::async_runtime::spawn_blocking(move || {
@@ -52,7 +46,7 @@ pub fn run() {
                                 tauri::WebviewUrl::App("index.html".into()),
                             )
                                 .title("Note")
-                                .inner_size(800.0, 600.0)
+                                .inner_size(200.0, 600.0)
                                 .build()
                                 .unwrap();
                         }
