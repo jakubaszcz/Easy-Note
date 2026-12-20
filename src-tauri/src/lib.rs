@@ -1,3 +1,9 @@
+mod models;
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+use global_hotkey::hotkey::{Code, HotKey, Modifiers};
+use tauri::Manager;
+use crate::models::hotkeys::HotKeys;
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -6,9 +12,43 @@ fn greet(name: &str) -> String {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+
+    let manager = GlobalHotKeyManager::new().unwrap();
+
+    let note_hotkey = HotKey::new(
+        Some(Modifiers::CONTROL | Modifiers::ALT),
+        Code::KeyN,
+    );
+
+    let note_hotkey_id = note_hotkey.id();
+
+    {
+        manager.register(note_hotkey).unwrap();
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .setup(move |app| {
+            let mut hotkeys = HotKeys::new();
+            hotkeys.set(note_hotkey_id.clone());
+            app.manage(hotkeys.clone());
+
+            tauri::async_runtime::spawn_blocking(move || {
+                let receiver = GlobalHotKeyEvent::receiver();
+
+                while let Ok(event) = receiver.recv() {
+                    if event.id == note_hotkey_id
+                        && event.state == HotKeyState::Released
+                    {
+                        println!("HotKey event released");
+                    }
+                }
+            });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![greet])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    drop(manager);
 }
