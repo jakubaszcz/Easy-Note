@@ -21,7 +21,9 @@ pub fn run() {
         .setup(move |app| {
 
             if !cfg!(debug_assertions) {
-                app.autolaunch().enable()?;
+                if let Err(e) = app.autolaunch().enable() {
+                    eprintln!("Failed to enable autostart: {}", e);
+                }
             }
 
             let app_handle = app.handle().clone();
